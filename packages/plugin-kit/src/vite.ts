@@ -24,10 +24,12 @@ function findWorkerSource(pluginDir: string): string | null {
 function xstarterManifestAndWorkerPlugin(pluginDir: string): Plugin {
   const manifestPath = join(pluginDir, 'manifest.json');
   let outDir = join(pluginDir, 'dist');
+  let isBuild = false;
 
   return {
     name: 'xstarter-plugin-bundle',
     configResolved(config) {
+      isBuild = config.command === 'build' && !process.env.VITEST;
       outDir = resolve(config.root, config.build.outDir);
     },
     configureServer(server) {
@@ -60,6 +62,7 @@ function xstarterManifestAndWorkerPlugin(pluginDir: string): Plugin {
       });
     },
     async closeBundle() {
+      if (!isBuild) return;
       if (!existsSync(manifestPath)) {
         throw new Error(`Missing manifest.json in ${pluginDir}`);
       }
