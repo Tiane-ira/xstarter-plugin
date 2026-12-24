@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>xstarter 插件市场索引</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
+      body { max-width: 920px; margin: 0 auto; padding: 32px 20px; line-height: 1.5; }
+      header { margin-bottom: 24px; }
+      code { background: rgba(127,127,127,.15); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+      .card { border: 1px solid rgba(127,127,127,.25); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+      .card-head { display: flex; gap: 12px; align-items: center; }
+      .icon { width: 40px; height: 40px; border-radius: 8px; object-fit: contain; }
+      .icon.placeholder { display: grid; place-items: center; background: #4f46e5; color: #fff; font-weight: 700; }
+      h2 { margin: 0; font-size: 16px; }
+      .ver { font-size: 12px; opacity: 0.7; font-weight: 500; }
+      .id { font-size: 12px; opacity: 0.65; font-family: ui-monospace, monospace; }
+      .desc { margin: 0; font-size: 13.5px; opacity: 0.9; flex: 1; }
+      .meta { font-size: 12px; opacity: 0.7; display: flex; gap: 12px; flex-wrap: wrap; }
+      .actions { display: flex; gap: 8px; }
+      .btn { text-decoration: none; font-size: 13px; padding: 6px 12px; border-radius: 6px; background: #4f46e5; color: #fff; }
+      .btn.ghost { background: transparent; color: inherit; border: 1px solid rgba(127,127,127,.35); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>xstarter 官方外置插件市场</h1>
+      <p>索引地址：<code>https://tiane-ira.github.io/xstarter-plugin/registry/index.json</code> · 共 2 个插件 · 更新时间：2026-12-24T15:51:29.884Z</p>
+    </header>
+    <main class="grid">
+      <article class="card">
+        <div class="card-head">
+          <img class="icon" src="https://tiane-ira.github.io/xstarter-plugin/icons/com.xstarter.devtools.svg" alt="开发工具箱" />
+          <div>
+            <h2>开发工具箱 <span class="ver">v0.1.0</span></h2>
+            <div class="id">com.xstarter.devtools</div>
+          </div>
+        </div>
+        <p class="desc">官方外置插件：集成编解码与哈希、Cron 表达式解析生成、时间戳与多时区转换、RSA/ECDSA/Ed25519/对称密钥与凭证生成</p>
+        <div class="meta">
+          <span>平台: windows / macos / linux</span>
+          <span>最低宿主: v0.0.1</span>
+        </div>
+        <div class="actions">
+          <a class="btn" href="https://github.com/Tiane-ira/xstarter-plugin/releases/download/devtools@0.1.0/devtools-0.1.0.xplugin">下载 .xplugin</a>
+          <a class="btn ghost" href="https://github.com/Tiane-ira/xstarter-plugin/tree/main/plugins/devtools" target="_blank" rel="noreferrer">源码</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <img class="icon" src="https://tiane-ira.github.io/xstarter-plugin/icons/com.xstarter.json-formatter.svg" alt="JSON 格式化" />
+          <div>
+            <h2>JSON 格式化 <span class="ver">v1.1.0</span></h2>
+            <div class="id">com.xstarter.json-formatter</div>
+          </div>
+        </div>
+        <p class="desc">官方外置插件：支持正则自动识别 JSON、美化、压缩、键排序与格式校验</p>
+        <div class="meta">
+          <span>平台: windows / macos / linux</span>
+          <span>最低宿主: v0.0.1</span>
+        </div>
+        <div class="actions">
+          <a class="btn" href="https://github.com/Tiane-ira/xstarter-plugin/releases/download/json-formatter%401.1.0/json-formatter-1.1.0.xplugin">下载 .xplugin</a>
+          <a class="btn ghost" href="https://github.com/Tiane-ira/xstarter-plugin/tree/main/plugins/json-formatter" target="_blank" rel="noreferrer">源码</a>
+        </div>
+      </article></main>
+  </body>
+</html>

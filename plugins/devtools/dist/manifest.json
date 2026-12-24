@@ -1,0 +1,136 @@
+{
+  "id": "com.xstarter.devtools",
+  "name": "开发工具箱",
+  "version": "0.1.0",
+  "apiVersion": "1",
+  "minHostVersion": "0.0.1",
+  "description": "官方外置插件：集成编解码与哈希、Cron 表达式解析生成、时间戳与多时区转换、RSA/ECDSA/Ed25519/对称密钥与凭证生成",
+  "author": "Tiane-ira",
+  "icon": "icon.svg",
+  "categories": ["developer"],
+  "tags": [
+    "devtools",
+    "base64",
+    "url",
+    "unicode",
+    "html",
+    "hex",
+    "jwt",
+    "hash",
+    "md5",
+    "sha256",
+    "cron",
+    "timestamp",
+    "rsa",
+    "ecdsa",
+    "ed25519",
+    "uuid",
+    "keygen"
+  ],
+  "homepage": "https://github.com/Tiane-ira/xstarter-plugin/tree/main/plugins/devtools",
+  "platforms": ["windows", "macos", "linux"],
+  "modes": ["view"],
+  "entry": {
+    "view": "index.html"
+  },
+  "triggers": [
+    {
+      "id": "devtools",
+      "label": "开发工具箱",
+      "keywords": ["devtools", "dev", "开发工具", "工具箱"],
+      "mode": "view"
+    },
+    {
+      "id": "codec",
+      "label": "编解码与哈希",
+      "keywords": [
+        "codec",
+        "encode",
+        "decode",
+        "base64",
+        "url",
+        "urlencode",
+        "unicode",
+        "html",
+        "hex",
+        "jwt",
+        "hash",
+        "md5",
+        "sha1",
+        "sha256",
+        "sha512",
+        "编解码",
+        "哈希"
+      ],
+      "regex": "^\\s*eyJ[A-Za-z0-9_-]+\\.eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]*\\s*$",
+      "mode": "view"
+    },
+    {
+      "id": "cron",
+      "label": "Cron 表达式",
+      "keywords": ["cron", "crontab", "定时", "定时任务"],
+      "regex": "^\\s*(?:@(?:yearly|annually|monthly|weekly|daily|midnight|hourly)|(?:[0-9*/,-]+\\s+){2}(?:[0-9*/?,LW#-]+\\s+){0,2}[0-9,-]*[*?/][0-9*/?,LW#-]*|(?:[0-9*/,-]+\\s+){2}[0-9,-]*[*?/][0-9*/?,LW#-]*\\s+[0-9*/?,LW#-]+(?:\\s+[0-9*/?,LW#-]+){1,3}|(?:[0-9*/,-]+\\s+){3}[0-9,-]*[*?/][0-9*/?,LW#-]*\\s+[0-9*/?,LW#-]+(?:\\s+[0-9*/?,LW#-]+){0,2}|(?:[0-9*/,-]+\\s+){4}[0-9,-]*[*?/][0-9*/?,LW#-]*\\s+[0-9*/?,LW#-]+(?:\\s+[0-9*/?,LW#-]+)?|(?:[0-9*/,-]+\\s+){5}[0-9,-]*[*?/][0-9*/?,LW#-]*\\s+[0-9*/,-]+)\\s*$",
+      "mode": "view"
+    },
+    {
+      "id": "timestamp",
+      "label": "时间戳转换",
+      "keywords": ["ts", "timestamp", "time", "epoch", "unix", "时间戳"],
+      "regex": "^\\s*-?\\d{10}(?:\\d{3}|\\d{6}|\\d{9})?\\s*$",
+      "mode": "view"
+    },
+    {
+      "id": "keygen",
+      "label": "密钥与凭证生成",
+      "keywords": [
+        "keygen",
+        "key",
+        "rsa",
+        "ecdsa",
+        "ecdh",
+        "ed25519",
+        "aes",
+        "hmac",
+        "uuid",
+        "ulid",
+        "password",
+        "secret",
+        "密钥",
+        "密码"
+      ],
+      "mode": "view"
+    }
+  ],
+  "permissions": ["clipboard.read", "clipboard.write", "storage"],
+  "settingsSchema": [
+    {
+      "key": "defaultTab",
+      "type": "select",
+      "label": "默认打开工具",
+      "default": "last",
+      "options": ["last", "codec", "cron", "timestamp", "keygen"]
+    },
+    {
+      "key": "defaultCronFields",
+      "type": "select",
+      "label": "Cron 默认位数",
+      "default": 5,
+      "options": [5, 6, 7]
+    },
+    {
+      "key": "defaultTimezone",
+      "type": "select",
+      "label": "时间戳默认时区",
+      "default": "local",
+      "options": [
+        "local",
+        "UTC",
+        "Asia/Shanghai",
+        "Asia/Tokyo",
+        "Europe/London",
+        "America/New_York",
+        "America/Los_Angeles"
+      ]
+    }
+  ]
+}
