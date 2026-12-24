@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareSemver } from '@xstarter/plugin-sdk';
 import {
   buildRegistrySite,
+  compareSemver,
   extractChangelogForVersion,
   loadAndValidateManifestFile,
   packDirectoryToXplugin,

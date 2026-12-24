@@ -1,3 +1,4 @@
+export { compareSemver } from '@xstarter/plugin-sdk';
 export * from './schema.js';
 export * from './pack.js';
 export * from './changelog.js';
