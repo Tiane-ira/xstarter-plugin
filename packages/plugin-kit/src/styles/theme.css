@@ -1,0 +1,124 @@
+:root {
+  color-scheme: light dark;
+  --xs-bg: light-dark(#ffffff, #14151a);
+  --xs-panel: light-dark(#f6f7f9, #1c1e26);
+  --xs-panel-hover: light-dark(#eceef3, #242733);
+  --xs-border: light-dark(#e5e7eb, #2a2d3a);
+  --xs-text: light-dark(#111827, #f3f4f6);
+  --xs-muted: light-dark(#6b7280, #9ca3af);
+  --xs-accent: light-dark(#4f46e5, #818cf8);
+  --xs-accent-hover: light-dark(#4338ca, #6366f1);
+  --xs-danger: light-dark(#dc2626, #f87171);
+  --xs-ok: light-dark(#15803d, #4ade80);
+  --xs-radius-sm: 6px;
+  --xs-radius-md: 8px;
+  --xs-font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --xs-font-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--xs-bg);
+  color: var(--xs-text);
+  font-family: var(--xs-font-sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.xs-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+.xs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.xs-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.xs-btn,
+.xs-select,
+.xs-input {
+  padding: 6px 10px;
+  border-radius: var(--xs-radius-sm);
+  border: 1px solid var(--xs-border);
+  background: var(--xs-panel);
+  color: var(--xs-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.xs-btn,
+.xs-select {
+  cursor: pointer;
+}
+
+.xs-btn:hover {
+  background: var(--xs-panel-hover);
+}
+
+.xs-btn.primary {
+  background: var(--xs-accent);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.xs-btn.primary:hover {
+  background: var(--xs-accent-hover);
+}
+
+.xs-textarea {
+  flex: 1;
+  width: 100%;
+  resize: none;
+  padding: 12px;
+  border-radius: var(--xs-radius-md);
+  border: 1px solid var(--xs-border);
+  background: var(--xs-panel);
+  color: var(--xs-text);
+  font-family: var(--xs-font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  outline: none;
+}
+
+.xs-textarea:focus {
+  border-color: var(--xs-accent);
+}
+
+.xs-status {
+  font-size: 12px;
+  color: var(--xs-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.xs-status.error {
+  color: var(--xs-danger);
+}
+
+.xs-status.ok {
+  color: var(--xs-ok);
+}

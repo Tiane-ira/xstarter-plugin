@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "plugins/*"
+
+allowBuilds:
+  esbuild: true
+
+overrides:
+  "@xstarter/plugin-sdk": "file:./libs/xstarter-plugin-sdk.tgz"

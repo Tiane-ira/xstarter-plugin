@@ -1,0 +1,8 @@
+{
+  "name": "@xstarter/plugin-sdk",
+  "version": "0.1.0",
+  "source": "../xstarter/packages/plugin-sdk",
+  "size": 7952,
+  "sha256": "cd7b0246935ee23a2db9aff162e627b6526954b163101a734957f3c822df3e47",
+  "syncedAt": "2026-12-24T14:25:48.840Z"
+}

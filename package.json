@@ -1,0 +1,26 @@
+{
+  "name": "xstarter-plugin-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build:kit": "pnpm --filter @xstarter-plugin/kit build",
+    "new:plugin": "pnpm --filter @xstarter-plugin/kit build && node packages/plugin-kit/bin/xplugin.mjs new",
+    "dev": "pnpm --filter @xstarter-plugin/kit build && node packages/plugin-kit/bin/xplugin.mjs dev",
+    "dev:host": "pnpm --filter @xstarter-plugin/kit build && node packages/plugin-kit/bin/xplugin.mjs dev-host",
+    "validate": "pnpm --filter @xstarter-plugin/kit build && node packages/plugin-kit/bin/xplugin.mjs validate",
+    "pack:plugin": "pnpm --filter @xstarter-plugin/kit build && node packages/plugin-kit/bin/xplugin.mjs pack",
+    "bump": "pnpm --filter @xstarter-plugin/kit build && node packages/plugin-kit/bin/xplugin.mjs bump",
+    "build:registry": "pnpm --filter @xstarter-plugin/kit build && node packages/plugin-kit/bin/xplugin.mjs build-registry",
+    "sync:sdk": "node scripts/sync-sdk.mjs",
+    "link:sdk": "node scripts/link-local-sdk.mjs link",
+    "unlink:sdk": "node scripts/link-local-sdk.mjs unlink",
+    "build": "pnpm --filter @xstarter-plugin/kit build && pnpm -r --filter './plugins/*' build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

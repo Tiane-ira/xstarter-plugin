@@ -1,0 +1,99 @@
+name: Release Plugins & Update Registry
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/**'
+      - 'packages/plugin-kit/**'
+      - 'scripts/ci-release.mjs'
+  workflow_dispatch:
+    inputs:
+      reindex_only:
+        description: 'Skip creating new plugin releases and only rebuild registry/index.json'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: plugin-release-and-pages
+  cancel-in-progress: false
+
+jobs:
+  release-and-build-registry:
+    name: Incremental Plugin Release & Registry Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build plugin-kit & validate
+        run: |
+          pnpm build:kit
+          pnpm validate
+          pnpm test
+
+      - name: Publish changed plugins & build registry site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          REINDEX_ONLY: ${{ inputs.reindex_only || 'false' }}
+        run: node scripts/ci-release.mjs
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: registry-dist
+
+      - name: Sync registry branch (for jsDelivr CDN mirror)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          TMP_DIR="$(mktemp -d)"
+          cp -r registry-dist/* "$TMP_DIR/"
+
+          git checkout --orphan registry-sync
+          git rm -rf . >/dev/null 2>&1 || true
+          cp -r "$TMP_DIR/"* .
+          touch .nojekyll
+          git add -A
+          git commit -m "chore(registry): update plugin index [skip ci]"
+          git push origin HEAD:refs/heads/registry --force
+
+  deploy-pages:
+    name: Deploy Registry to GitHub Pages
+    needs: release-and-build-registry
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
