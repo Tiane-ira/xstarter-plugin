@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12-29)
+
+- Adopted `@xstarter-plugin/kit` shared `usePluginHost`, `PluginErrorBoundary`, and pure-DOM `XsSelect` dropdowns for better cross-platform WebView stability (Windows/macOS/Linux)
+- Improved cross-platform keyboard shortcuts, IME composition handling, and WebKit-safe key file downloads
+- Hardened timestamp timezone, relative time, and duration formatting with graceful fallbacks on minimal ICU runtimes
+
 ## 0.1.0 (2026-12-24)
 
 - Initial release of DevTools (`开发工具箱`) plugin

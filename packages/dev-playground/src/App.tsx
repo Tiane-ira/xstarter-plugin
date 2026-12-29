@@ -3,7 +3,9 @@ import type {
   BridgeRequestMessage,
   BridgeResponseMessage,
   HostEventMessage,
+  HostNetworkInfo,
   InlineResultItem,
+  NetworkFetchResponse,
   PluginManifest,
   PluginReadyMessage,
 } from '@xstarter/plugin-sdk';
@@ -18,7 +20,83 @@ const METHOD_PERMISSION_MAP: Record<string, string | null> = {
   'ui.hideWindow': null,
   'plugin.getConfig': null,
   'platform.getInfo': null,
+  'network.getInfo': 'network.read',
+  'network.fetch': 'network.fetch',
 };
+
+function buildMockNetworkInfo(os: 'windows' | 'macos' | 'linux'): HostNetworkInfo {
+  const wifiName = os === 'windows' ? 'Wi-Fi' : os === 'macos' ? 'en0' : 'wlan0';
+  const ethName = os === 'windows' ? 'Ethernet' : os === 'macos' ? 'en1' : 'eth0';
+  const virtualName = os === 'windows' ? 'vEthernet (WSL)' : os === 'macos' ? 'utun3' : 'docker0';
+  const loopbackName = os === 'windows' ? 'Loopback Pseudo-Interface 1' : os === 'macos' ? 'lo0' : 'lo';
+
+  return {
+    hostname: `xstarter-${os}-dev`,
+    primaryIpv4: '192.168.1.108',
+    primaryIpv6: '240e:3b7:1234:5678::108',
+    interfaces: [
+      {
+        name: wifiName,
+        mac: 'A4:83:E7:2B:91:0F',
+        isLoopback: false,
+        isVirtual: false,
+        ipv4: [{ address: '192.168.1.108', netmask: '255.255.255.0', prefixLength: 24 }],
+        ipv6: [
+          {
+            address: '240e:3b7:1234:5678::108',
+            netmask: 'ffff:ffff:ffff:ffff::',
+            prefixLength: 64,
+            isLinkLocal: false,
+          },
+          {
+            address: 'fe80::a683:e7ff:fe2b:910f',
+            netmask: 'ffff:ffff:ffff:ffff::',
+            prefixLength: 64,
+            isLinkLocal: true,
+          },
+        ],
+      },
+      {
+        name: ethName,
+        mac: '00:1A:2B:3C:4D:5E',
+        isLoopback: false,
+        isVirtual: false,
+        ipv4: [{ address: '10.0.12.42', netmask: '255.255.0.0', prefixLength: 16 }],
+        ipv6: [],
+      },
+      {
+        name: virtualName,
+        mac: '00:15:5D:8A:1F:2C',
+        isLoopback: false,
+        isVirtual: true,
+        ipv4: [{ address: '172.24.160.1', netmask: '255.255.240.0', prefixLength: 20 }],
+        ipv6: [
+          {
+            address: 'fe80::215:5dff:fe8a:1f2c',
+            netmask: 'ffff:ffff:ffff:ffff::',
+            prefixLength: 64,
+            isLinkLocal: true,
+          },
+        ],
+      },
+      {
+        name: loopbackName,
+        mac: null,
+        isLoopback: true,
+        isVirtual: false,
+        ipv4: [{ address: '127.0.0.1', netmask: '255.0.0.0', prefixLength: 8 }],
+        ipv6: [
+          {
+            address: '::1',
+            netmask: 'ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff',
+            prefixLength: 128,
+            isLinkLocal: false,
+          },
+        ],
+      },
+    ],
+  };
+}
 
 interface RpcLogEntry {
   id: string;
@@ -102,7 +180,7 @@ export function App() {
   useEffect(() => {
     const allowedPerms = new Set(manifest?.permissions ?? []);
 
-    const onMessage = (event: MessageEvent) => {
+    const onMessage = async (event: MessageEvent) => {
       if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) return;
       const data = event.data as BridgeRequestMessage | PluginReadyMessage | null;
       if (!data || typeof data !== 'object') return;
@@ -178,6 +256,40 @@ export function App() {
             case 'platform.getInfo':
               result = { os: platformOs, arch: 'x86_64' };
               break;
+            case 'network.getInfo':
+              result = buildMockNetworkInfo(platformOs);
+              break;
+            case 'network.fetch': {
+              const url = String(data.params?.url ?? '').trim();
+              if (!/^https?:\/\//i.test(url)) {
+                throw new Error('Only http:// and https:// URLs are allowed');
+              }
+              const method = String(data.params?.method ?? 'GET').toUpperCase();
+              const headers = (data.params?.headers as Record<string, string> | undefined) ?? undefined;
+              const body = typeof data.params?.body === 'string' ? data.params.body : undefined;
+              const timeoutMs = Math.min(Math.max(Number(data.params?.timeoutMs ?? 10_000), 500), 30_000);
+              const controller = new AbortController();
+              const timer = setTimeout(() => controller.abort(), timeoutMs);
+              try {
+                const res = await fetch(url, { method, headers, body, signal: controller.signal });
+                const resHeaders: Record<string, string> = {};
+                res.headers.forEach((v, k) => {
+                  resHeaders[k.toLowerCase()] = v;
+                });
+                const text = await res.text();
+                result = {
+                  status: res.status,
+                  statusText: res.statusText,
+                  ok: res.ok,
+                  url: res.url || url,
+                  headers: resHeaders,
+                  body: text,
+                } satisfies NetworkFetchResponse;
+              } finally {
+                clearTimeout(timer);
+              }
+              break;
+            }
           }
           pushLog(data.method, true, JSON.stringify(data.params ?? {}));
           respond({ ok: true, result });
@@ -281,7 +393,7 @@ export function App() {
             ref={iframeRef}
             title="Plugin Sandbox Preview"
             src={pluginUrl}
-            sandbox="allow-scripts allow-forms allow-same-origin"
+            sandbox="allow-scripts allow-forms allow-same-origin allow-downloads"
             style={{ width: '100%', height: '100%', border: 'none' }}
           />
         </div>
@@ -307,7 +419,14 @@ export function App() {
             <button type="button" onClick={() => setLanguage(language === 'zh-CN' ? 'en-US' : 'zh-CN')}>
               Lang: {language}
             </button>
-            <select value={platformOs} onChange={(e) => setPlatformOs(e.target.value as 'windows' | 'macos' | 'linux')}>
+            <select
+              value={platformOs}
+              onChange={(e) => {
+                setPlatformOs(e.target.value as 'windows' | 'macos' | 'linux');
+                setReady(false);
+                setFrameKey((k) => k + 1);
+              }}
+            >
               <option value="windows">windows</option>
               <option value="macos">macos</option>
               <option value="linux">linux</option>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { XsSelect } from '@xstarter-plugin/kit/react';
 import {
   applyDateOffset,
   batchConvertTimestamps,
@@ -13,6 +14,7 @@ import {
 
 export interface TimestampPanelProps {
   lang: 'zh-CN' | 'en-US';
+  isActive?: boolean;
   input: string;
   onInputChange: (val: string) => void;
   timeZone: string;
@@ -25,6 +27,7 @@ type TsSubMode = 'convert' | 'batch' | 'calc';
 
 export function TimestampPanel({
   lang,
+  isActive = true,
   input,
   onInputChange,
   timeZone,
@@ -51,12 +54,81 @@ export function TimestampPanel({
   const [diffEnd, setDiffEnd] = useState(() => new Date().toISOString().slice(0, 19).replace('T', ' '));
 
   useEffect(() => {
-    if (paused) return;
-    const timer = window.setInterval(() => {
+    if (paused || !isActive) return;
+
+    let timer: number | null = null;
+    const start = () => {
+      if (timer !== null) return;
       setNowMs(Date.now());
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, [paused]);
+      timer = window.setInterval(() => {
+        setNowMs(Date.now());
+      }, 250);
+    };
+    const stop = () => {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        start();
+      }
+    };
+
+    if (!document.hidden) {
+      start();
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [paused, isActive]);
+
+  const unitOptions = useMemo(
+    () => [
+      { value: 'auto' as TimestampUnit, label: isZh ? '精度: 自动识别' : 'Unit: Auto' },
+      { value: 's' as TimestampUnit, label: isZh ? '秒 (10位)' : 'Seconds (s)' },
+      { value: 'ms' as TimestampUnit, label: isZh ? '毫秒 (13位)' : 'Milliseconds (ms)' },
+      { value: 'us' as TimestampUnit, label: isZh ? '微秒 (16位)' : 'Microseconds (us)' },
+      { value: 'ns' as TimestampUnit, label: isZh ? '纳秒 (19位)' : 'Nanoseconds (ns)' },
+    ],
+    [isZh],
+  );
+
+  const timeZoneOptions = useMemo(
+    () =>
+      COMMON_TIMEZONES.map((tz) => ({
+        value: tz.id,
+        label: isZh ? tz.labelZh : tz.labelEn,
+      })),
+    [isZh],
+  );
+
+  const offsetSignOptions = useMemo(
+    () => [
+      { value: 1 as const, label: isZh ? '+ 增加' : '+ Add' },
+      { value: -1 as const, label: isZh ? '- 减去' : '- Subtract' },
+    ],
+    [isZh],
+  );
+
+  const offsetUnitOptions = useMemo(
+    () => [
+      { value: 'seconds' as OffsetUnit, label: isZh ? '秒' : 'Seconds' },
+      { value: 'minutes' as OffsetUnit, label: isZh ? '分钟' : 'Minutes' },
+      { value: 'hours' as OffsetUnit, label: isZh ? '小时' : 'Hours' },
+      { value: 'days' as OffsetUnit, label: isZh ? '天' : 'Days' },
+      { value: 'weeks' as OffsetUnit, label: isZh ? '周' : 'Weeks' },
+      { value: 'months' as OffsetUnit, label: isZh ? '月' : 'Months' },
+      { value: 'years' as OffsetUnit, label: isZh ? '年' : 'Years' },
+    ],
+    [isZh],
+  );
 
   const parsedSingle = useMemo(() => {
     if (!input.trim()) return null;
@@ -168,31 +240,19 @@ export function TimestampPanel({
         </div>
 
         <div className="dt-row">
-          <select
-            className="xs-select"
-            aria-label={isZh ? '时间戳精度' : 'Timestamp unit'}
+          <XsSelect
+            ariaLabel={isZh ? '时间戳精度' : 'Timestamp unit'}
             value={unit}
-            onChange={(e) => setUnit(e.target.value as TimestampUnit)}
-          >
-            <option value="auto">{isZh ? '精度: 自动识别' : 'Unit: Auto'}</option>
-            <option value="s">{isZh ? '秒 (10位)' : 'Seconds (s)'}</option>
-            <option value="ms">{isZh ? '毫秒 (13位)' : 'Milliseconds (ms)'}</option>
-            <option value="us">{isZh ? '微秒 (16位)' : 'Microseconds (us)'}</option>
-            <option value="ns">{isZh ? '纳秒 (19位)' : 'Nanoseconds (ns)'}</option>
-          </select>
+            options={unitOptions}
+            onChange={setUnit}
+          />
 
-          <select
-            className="xs-select"
-            aria-label={isZh ? '时区' : 'Time zone'}
+          <XsSelect
+            ariaLabel={isZh ? '时区' : 'Time zone'}
             value={timeZone}
-            onChange={(e) => onTimeZoneChange(e.target.value)}
-          >
-            {COMMON_TIMEZONES.map((tz) => (
-              <option key={tz.id} value={tz.id}>
-                {isZh ? tz.labelZh : tz.labelEn}
-              </option>
-            ))}
-          </select>
+            options={timeZoneOptions}
+            onChange={onTimeZoneChange}
+          />
         </div>
       </div>
 
@@ -372,14 +432,12 @@ export function TimestampPanel({
               placeholder={isZh ? '基准时间戳或日期' : 'Base timestamp or date'}
             />
             <div className="dt-row">
-              <select
-                className="xs-select"
+              <XsSelect
+                ariaLabel={isZh ? '偏移方向' : 'Offset direction'}
                 value={offsetSign}
-                onChange={(e) => setOffsetSign(Number(e.target.value) === -1 ? -1 : 1)}
-              >
-                <option value={1}>{isZh ? '+ 增加' : '+ Add'}</option>
-                <option value={-1}>{isZh ? '- 减去' : '- Subtract'}</option>
-              </select>
+                options={offsetSignOptions}
+                onChange={setOffsetSign}
+              />
               <input
                 type="number"
                 className="xs-input dt-num-input"
@@ -387,19 +445,12 @@ export function TimestampPanel({
                 value={offsetAmount}
                 onChange={(e) => setOffsetAmount(Math.max(0, Number(e.target.value) || 0))}
               />
-              <select
-                className="xs-select"
+              <XsSelect
+                ariaLabel={isZh ? '偏移单位' : 'Offset unit'}
                 value={offsetUnit}
-                onChange={(e) => setOffsetUnit(e.target.value as OffsetUnit)}
-              >
-                <option value="seconds">{isZh ? '秒' : 'Seconds'}</option>
-                <option value="minutes">{isZh ? '分钟' : 'Minutes'}</option>
-                <option value="hours">{isZh ? '小时' : 'Hours'}</option>
-                <option value="days">{isZh ? '天' : 'Days'}</option>
-                <option value="weeks">{isZh ? '周' : 'Weeks'}</option>
-                <option value="months">{isZh ? '月' : 'Months'}</option>
-                <option value="years">{isZh ? '年' : 'Years'}</option>
-              </select>
+                options={offsetUnitOptions}
+                onChange={setOffsetUnit}
+              />
             </div>
 
             {offsetResult.ok ? (

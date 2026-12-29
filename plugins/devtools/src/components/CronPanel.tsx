@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { XsSelect } from '@xstarter-plugin/kit/react';
 import {
   analyzeCronExpression,
   convertCronFieldCount,
@@ -138,6 +139,42 @@ export function CronPanel({
     return Array.from({ length: maxItems - minItem + 1 }, (_, i) => minItem + i);
   }, [activeKey, activeMeta]);
 
+  const presetOptions = useMemo(
+    () =>
+      CRON_PRESETS.map((p) => ({
+        value: p.expression,
+        label: `${isZh ? p.labelZh : p.labelEn} — ${p.expression}`,
+      })),
+    [isZh],
+  );
+
+  const weekdayOptions = useMemo(
+    () =>
+      (isZh ? WEEKDAY_LABELS_ZH : WEEKDAY_LABELS_EN).map((lbl, idx) => ({
+        value: idx,
+        label: `${lbl} (${idx})`,
+      })),
+    [isZh],
+  );
+
+  const timeZoneOptions = useMemo(
+    () =>
+      COMMON_TIMEZONES.map((tz) => ({
+        value: tz.id,
+        label: isZh ? tz.labelZh : tz.labelEn,
+      })),
+    [isZh],
+  );
+
+  const runCountOptions = useMemo(
+    () => [
+      { value: 5, label: isZh ? '最近 5 次' : 'Next 5' },
+      { value: 10, label: isZh ? '最近 10 次' : 'Next 10' },
+      { value: 20, label: isZh ? '最近 20 次' : 'Next 20' },
+    ],
+    [isZh],
+  );
+
   return (
     <div className="dt-panel-inner">
       {/* Dialect & Input bar */}
@@ -165,21 +202,15 @@ export function CronPanel({
           ))}
         </div>
 
-        <select
-          className="xs-select"
-          aria-label={isZh ? '常用模板' : 'Common presets'}
+        <XsSelect
+          ariaLabel={isZh ? '常用模板' : 'Common presets'}
           value=""
-          onChange={(e) => {
-            if (e.target.value) onExpressionChange(e.target.value);
+          placeholder={isZh ? '快速选择常用模板...' : 'Load preset...'}
+          options={presetOptions}
+          onChange={(val) => {
+            if (val) onExpressionChange(val);
           }}
-        >
-          <option value="">{isZh ? '快速选择常用模板...' : 'Load preset...'}</option>
-          {CRON_PRESETS.map((p) => (
-            <option key={p.id} value={p.expression}>
-              {isZh ? p.labelZh : p.labelEn} — {p.expression}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <div className="dt-row">
@@ -316,17 +347,12 @@ export function CronPanel({
               onChange={(e) => applyRuleChange({ ...activeRule, end: Math.max(1, Math.min(5, Number(e.target.value) || 1)) })}
             />
             <span className="dt-muted">{isZh ? '个' : 'occurrence of'}</span>
-            <select
-              className="xs-select"
+            <XsSelect
+              ariaLabel={isZh ? '星期几' : 'Weekday'}
               value={Math.max(0, Math.min(6, activeRule.start))}
-              onChange={(e) => applyRuleChange({ ...activeRule, start: Number(e.target.value) })}
-            >
-              {(isZh ? WEEKDAY_LABELS_ZH : WEEKDAY_LABELS_EN).map((lbl, idx) => (
-                <option key={lbl} value={idx}>
-                  {lbl} ({idx})
-                </option>
-              ))}
-            </select>
+              options={weekdayOptions}
+              onChange={(val) => applyRuleChange({ ...activeRule, start: val })}
+            />
           </div>
         )}
 
@@ -358,28 +384,18 @@ export function CronPanel({
         <div className="dt-row-between">
           <strong>{isZh ? '最近触发时间预览' : 'Next Scheduled Runs'}</strong>
           <div className="dt-row">
-            <select
-              className="xs-select"
-              aria-label={isZh ? '时区' : 'Time zone'}
+            <XsSelect
+              ariaLabel={isZh ? '时区' : 'Time zone'}
               value={timeZone}
-              onChange={(e) => onTimeZoneChange(e.target.value)}
-            >
-              {COMMON_TIMEZONES.map((tz) => (
-                <option key={tz.id} value={tz.id}>
-                  {isZh ? tz.labelZh : tz.labelEn}
-                </option>
-              ))}
-            </select>
-            <select
-              className="xs-select"
-              aria-label={isZh ? '预览条数' : 'Run count'}
+              options={timeZoneOptions}
+              onChange={onTimeZoneChange}
+            />
+            <XsSelect
+              ariaLabel={isZh ? '预览条数' : 'Run count'}
               value={runCount}
-              onChange={(e) => setRunCount(Number(e.target.value))}
-            >
-              <option value={5}>{isZh ? '最近 5 次' : 'Next 5'}</option>
-              <option value={10}>{isZh ? '最近 10 次' : 'Next 10'}</option>
-              <option value={20}>{isZh ? '最近 20 次' : 'Next 20'}</option>
-            </select>
+              options={runCountOptions}
+              onChange={setRunCount}
+            />
             <input
               type="text"
               className="xs-input dt-mono"

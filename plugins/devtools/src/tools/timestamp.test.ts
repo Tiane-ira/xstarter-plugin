@@ -6,6 +6,7 @@ import {
   detectTimestampUnit,
   formatInstantBundle,
   parseTimestampOrDate,
+  resolveTimeZone,
 } from './timestamp';
 
 describe('timestamp tools', () => {
@@ -52,5 +53,18 @@ describe('timestamp tools', () => {
     expect(diff.hours).toBe(1);
     expect(diff.minutes).toBe(1);
     expect(diff.totalSeconds).toBe(7 * 86400 + 3660);
+  });
+
+  it('gracefully falls back to UTC for invalid or unsupported time zones', () => {
+    expect(resolveTimeZone('Invalid/Timezone_Name')).toBe('UTC');
+    expect(resolveTimeZone(':/etc/localtime')).toBe('UTC');
+    expect(resolveTimeZone('Asia/Shanghai')).toBe('Asia/Shanghai');
+
+    const bundle = formatInstantBundle(Date.UTC(2026, 0, 1, 0, 0, 0), {
+      timeZone: 'Invalid/Timezone_Name',
+      lang: 'zh-CN',
+    });
+    expect(bundle.timeZoneLabel).toBe('UTC');
+    expect(bundle.inTimeZone).toContain('2026-01-01 00:00:00.000 (+00:00)');
   });
 });

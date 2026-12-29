@@ -1,0 +1,55 @@
+{
+  "id": "com.xstarter.ip-viewer",
+  "name": "本机 IP",
+  "version": "0.1.0",
+  "apiVersion": "1",
+  "minHostVersion": "0.0.3",
+  "description": "官方外置插件：快速查看本机活跃局域网 IP、全量网卡地址（IPv4/IPv6/子网掩码/MAC）与公网出口 IP 归属信息，支持筛选与一键复制",
+  "author": "Tiane-ira",
+  "icon": "icon.svg",
+  "categories": ["developer", "utilities"],
+  "tags": ["ip", "local-ip", "public-ip", "network", "lan", "ipv4", "ipv6", "mac"],
+  "homepage": "https://github.com/Tiane-ira/xstarter-plugin/tree/main/plugins/ip-viewer",
+  "platforms": ["windows", "macos", "linux"],
+  "modes": ["view"],
+  "entry": {
+    "view": "index.html"
+  },
+  "triggers": [
+    {
+      "id": "ip-viewer",
+      "label": "本机 IP",
+      "keywords": ["ip", "myip", "localip", "net", "本机ip", "公网ip", "局域网", "网卡"],
+      "mode": "view"
+    }
+  ],
+  "permissions": ["network.read", "network.fetch", "clipboard.write", "storage"],
+  "settingsSchema": [
+    {
+      "key": "autoFetchPublicIp",
+      "type": "boolean",
+      "label": "打开时自动查询公网 IP",
+      "description": "开启后每次打开插件自动查询公网出口 IP 与归属地信息；关闭则改为手动点击查询",
+      "default": true
+    },
+    {
+      "key": "hideWindowOnCopy",
+      "type": "boolean",
+      "label": "复制后自动隐藏窗口",
+      "description": "点击复制或按 Enter 复制主 IP 后自动隐藏 xstarter 主窗口",
+      "default": false
+    },
+    {
+      "key": "showVirtualByDefault",
+      "type": "boolean",
+      "label": "默认显示虚拟 / VPN 网卡",
+      "default": true
+    },
+    {
+      "key": "showIpv6ByDefault",
+      "type": "boolean",
+      "label": "默认显示 IPv6 地址",
+      "default": true
+    }
+  ]
+}

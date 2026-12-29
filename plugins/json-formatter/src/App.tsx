@@ -1,20 +1,43 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPluginClient, type XStarterSDK } from '@xstarter/plugin-sdk';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { XsSelect, usePluginHost } from '@xstarter-plugin/kit/react';
+import { formatShortcut, isImeComposing } from '@xstarter-plugin/kit/runtime';
 import { formatJsonText } from './format';
 
 type StatusKind = '' | 'ok' | 'error';
 
 export function App() {
-  const sdkRef = useRef<XStarterSDK | null>(null);
   const [text, setText] = useState('');
   const [indent, setIndent] = useState<2 | 4>(2);
-  const [lang, setLang] = useState<'zh-CN' | 'en-US'>('zh-CN');
   const [status, setStatus] = useState<{ msg: string; kind: StatusKind }>({
     msg: '就绪（运行在 xplugin:// 沙箱中）',
     kind: '',
   });
 
-  const isZh = lang === 'zh-CN';
+  const { sdkRef, isZh, platform } = usePluginHost({
+    titles: { zh: 'JSON 格式化 — xstarter Plugin', en: 'JSON Formatter — xstarter Plugin' },
+    onTriggerInput: ({ query }) => {
+      if (query.trim()) {
+        setText(query);
+        const res = formatJsonText(query, { indent });
+        if (res.ok) {
+          setText(res.output);
+          setStatus({
+            msg: isZh ? 'JSON 校验通过并已格式化' : 'Valid JSON formatted',
+            kind: 'ok',
+          });
+        }
+      }
+    },
+    onReady: (sdk) => {
+      void Promise.all([
+        sdk.storage.get<number>('indent').catch(() => null),
+        sdk.plugin.getConfig<{ indent?: number }>().catch(() => ({}) as { indent?: number }),
+      ]).then(([saved, cfg]) => {
+        const resolved = saved === 2 || saved === 4 ? saved : cfg?.indent === 4 ? 4 : 2;
+        setIndent(resolved);
+      });
+    },
+  });
 
   const applyFormat = useCallback(
     (source: string, opts: { minify?: boolean; sortKeys?: boolean; customIndent?: 2 | 4 } = {}) => {
@@ -46,46 +69,30 @@ export function App() {
     [indent, isZh],
   );
 
+  // Platform-aware Cmd/Ctrl+Enter (format) and Cmd/Ctrl+Shift+M (minify)
   useEffect(() => {
-    const sdk = createPluginClient();
-    sdkRef.current = sdk;
-
-    const offTheme = sdk.onThemeChange((theme) => {
-      const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
-      if (meta) meta.content = theme;
-      document.documentElement.style.colorScheme = theme;
-    });
-
-    const offLang = sdk.onLanguageChange((nextLang) => {
-      setLang(nextLang);
-    });
-
-    const offTrigger = sdk.onTriggerInput(({ query }) => {
-      if (query.trim()) {
-        setText(query);
-        const res = formatJsonText(query, { indent });
-        if (res.ok) {
-          setText(res.output);
-          setStatus({ msg: 'JSON 校验通过并已格式化', kind: 'ok' });
-        }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isImeComposing(e) || e.altKey) return;
+      if (!platform.isPrimaryModKey(e)) return;
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        applyFormat(text);
+      } else if (e.shiftKey && (e.key === 'm' || e.key === 'M')) {
+        e.preventDefault();
+        applyFormat(text, { minify: true });
       }
-    });
-
-    void Promise.all([
-      sdk.storage.get<number>('indent').catch(() => null),
-      sdk.plugin.getConfig<{ indent?: number }>().catch(() => ({}) as { indent?: number }),
-    ]).then(([saved, cfg]) => {
-      const resolved = saved === 2 || saved === 4 ? saved : cfg?.indent === 4 ? 4 : 2;
-      setIndent(resolved);
-    });
-
-    return () => {
-      offTheme();
-      offLang();
-      offTrigger();
-      sdk.destroy();
     };
-  }, []);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [platform, applyFormat, text]);
+
+  const indentOptions = useMemo(
+    () => [
+      { value: 2 as const, label: isZh ? '2 空格' : '2 spaces' },
+      { value: 4 as const, label: isZh ? '4 空格' : '4 spaces' },
+    ],
+    [isZh],
+  );
 
   const handlePaste = async () => {
     try {
@@ -129,10 +136,20 @@ export function App() {
     <div className="xs-app">
       <div className="xs-toolbar">
         <div className="xs-group">
-          <button type="button" className="xs-btn primary" onClick={() => applyFormat(text)}>
+          <button
+            type="button"
+            className="xs-btn primary"
+            title={formatShortcut(platform, 'Enter')}
+            onClick={() => applyFormat(text)}
+          >
             {isZh ? '格式化' : 'Format'}
           </button>
-          <button type="button" className="xs-btn" onClick={() => applyFormat(text, { minify: true })}>
+          <button
+            type="button"
+            className="xs-btn"
+            title={formatShortcut(platform, 'M', { shift: true })}
+            onClick={() => applyFormat(text, { minify: true })}
+          >
             {isZh ? '压缩' : 'Minify'}
           </button>
           <button type="button" className="xs-btn" onClick={() => applyFormat(text, { sortKeys: true })}>
@@ -141,15 +158,12 @@ export function App() {
           <button type="button" className="xs-btn" onClick={() => void handlePaste()}>
             {isZh ? '从剪贴板读取' : 'Paste'}
           </button>
-          <select
-            className="xs-select"
-            aria-label={isZh ? '缩进空格' : 'Indent spaces'}
+          <XsSelect
+            ariaLabel={isZh ? '缩进空格' : 'Indent spaces'}
             value={indent}
-            onChange={(e) => void handleIndentChange(Number(e.target.value) === 4 ? 4 : 2)}
-          >
-            <option value={2}>{isZh ? '2 空格' : '2 spaces'}</option>
-            <option value={4}>{isZh ? '4 空格' : '4 spaces'}</option>
-          </select>
+            options={indentOptions}
+            onChange={(val) => void handleIndentChange(val)}
+          />
         </div>
 
         <div className="xs-group">
@@ -171,14 +185,18 @@ export function App() {
 
       <textarea
         className="xs-textarea"
+        aria-label={isZh ? 'JSON 内容输入框' : 'JSON content editor'}
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={isZh ? '粘贴或输入 JSON，例如 {"hello": "xstarter"}' : 'Paste or type JSON, e.g. {"hello": "xstarter"}'}
       />
 
       <div className={`xs-status ${status.kind}`}>
-        <span>{status.msg}</span>
-        <span>{isZh ? `${text.length} 字符` : `${text.length} chars`}</span>
+        <span role="status" aria-live="polite">{status.msg}</span>
+        <span>
+          <kbd className="xs-kbd">{formatShortcut(platform, 'Enter')}</kbd>{' '}
+          {isZh ? '格式化' : 'Format'} · {isZh ? `${text.length} 字符` : `${text.length} chars`}
+        </span>
       </div>
     </div>
   );

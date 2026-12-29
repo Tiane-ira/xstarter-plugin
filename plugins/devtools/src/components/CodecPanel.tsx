@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { XsSelect } from '@xstarter-plugin/kit/react';
 import {
   decodeJwtToken,
   transformCodec,
@@ -25,6 +26,11 @@ const ALGORITHMS: ReadonlyArray<{ id: CodecAlgorithm; labelZh: string; labelEn: 
   { id: 'hex', labelZh: 'Hex', labelEn: 'Hex' },
   { id: 'jwt', labelZh: 'JWT 解析', labelEn: 'JWT' },
   { id: 'hash', labelZh: 'Hash 摘要', labelEn: 'Hash' },
+];
+
+const URL_MODE_OPTIONS = [
+  { value: 'component' as const, label: 'encodeURIComponent' },
+  { value: 'uri' as const, label: 'encodeURI' },
 ];
 
 export function CodecPanel({
@@ -138,15 +144,12 @@ export function CodecPanel({
               </label>
             )}
             {algorithm === 'url' && (
-              <select
-                className="xs-select"
-                aria-label={isZh ? 'URL 编码模式' : 'URL encoding mode'}
+              <XsSelect
+                ariaLabel={isZh ? 'URL 编码模式' : 'URL encoding mode'}
                 value={urlMode}
-                onChange={(e) => setUrlMode(e.target.value === 'uri' ? 'uri' : 'component')}
-              >
-                <option value="component">encodeURIComponent</option>
-                <option value="uri">encodeURI</option>
-              </select>
+                options={URL_MODE_OPTIONS}
+                onChange={setUrlMode}
+              />
             )}
             {algorithm === 'unicode' && direction === 'encode' && (
               <label className="dt-check-label">

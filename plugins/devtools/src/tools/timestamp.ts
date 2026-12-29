@@ -20,11 +20,32 @@ export const COMMON_TIMEZONES: readonly TimezoneOption[] = [
   { id: 'Australia/Sydney', labelZh: '悉尼 (Australia/Sydney)', labelEn: 'Sydney (Australia/Sydney)' },
 ];
 
+const validTimeZoneCache = new Map<string, boolean>();
+
+function isValidTimeZone(tz: string): boolean {
+  const cached = validTimeZoneCache.get(tz);
+  if (cached !== undefined) return cached;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    validTimeZoneCache.set(tz, true);
+    return true;
+  } catch {
+    validTimeZoneCache.set(tz, false);
+    return false;
+  }
+}
+
 export function resolveTimeZone(tz: string): string {
   if (!tz || tz === 'local') {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    try {
+      const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (detected && isValidTimeZone(detected)) return detected;
+    } catch {
+      // Fallback to UTC on minimal Linux/ICU runtimes
+    }
+    return 'UTC';
   }
-  return tz;
+  return isValidTimeZone(tz) ? tz : 'UTC';
 }
 
 export function detectTimestampUnit(rawDigits: string): ConcreteTimestampUnit {
@@ -203,7 +224,6 @@ export function formatRelativeTime(targetMs: number, nowMs: number, lang: 'zh-CN
     return lang === 'zh-CN' ? '刚刚' : 'just now';
   }
 
-  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
   const units: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
     ['year', 31_536_000],
     ['month', 2_592_000],
@@ -213,12 +233,18 @@ export function formatRelativeTime(targetMs: number, nowMs: number, lang: 'zh-CN
     ['second', 1],
   ];
 
-  for (const [unit, size] of units) {
-    if (abs >= size) {
-      return rtf.format(Math.trunc(diffSec / size), unit);
+  try {
+    const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+    for (const [unit, size] of units) {
+      if (abs >= size) {
+        return rtf.format(Math.trunc(diffSec / size), unit);
+      }
     }
+    return rtf.format(diffSec, 'second');
+  } catch {
+    const secs = Math.trunc(diffSec);
+    return lang === 'zh-CN' ? `${secs} 秒` : `${secs}s`;
   }
-  return rtf.format(diffSec, 'second');
 }
 
 export interface FormattedInstantBundle {
@@ -350,16 +376,20 @@ function formatDurationLocalized(
     DurationFormat?: new (locale: string, opts: { style: string }) => DurationFormatLike;
   };
   if (typeof IntlWithDuration.DurationFormat === 'function') {
-    const df = new IntlWithDuration.DurationFormat(lang, { style: 'long' });
-    const filtered: Record<string, number> = {};
-    if (parts.days) filtered.days = parts.days;
-    if (parts.hours) filtered.hours = parts.hours;
-    if (parts.minutes) filtered.minutes = parts.minutes;
-    if (parts.seconds) filtered.seconds = parts.seconds;
-    if (!parts.days && !parts.hours && !parts.minutes && !parts.seconds) {
-      filtered.milliseconds = parts.milliseconds;
+    try {
+      const df = new IntlWithDuration.DurationFormat(lang, { style: 'long' });
+      const filtered: Record<string, number> = {};
+      if (parts.days) filtered.days = parts.days;
+      if (parts.hours) filtered.hours = parts.hours;
+      if (parts.minutes) filtered.minutes = parts.minutes;
+      if (parts.seconds) filtered.seconds = parts.seconds;
+      if (!parts.days && !parts.hours && !parts.minutes && !parts.seconds) {
+        filtered.milliseconds = parts.milliseconds;
+      }
+      return df.format(filtered);
+    } catch {
+      // Fallback to manual localized string formatting
     }
-    return df.format(filtered);
   }
   const chunks: string[] = [];
   if (lang === 'zh-CN') {

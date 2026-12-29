@@ -1,32 +1,39 @@
 :root {
-  accent-color: var(--xs-accent);
-  --dt-surface-2: light-dark(#eef0f5, #222532);
-  --dt-accent-soft: light-dark(rgba(79, 70, 229, 0.1), rgba(129, 140, 248, 0.16));
-  --dt-ok-soft: light-dark(rgba(21, 128, 61, 0.12), rgba(74, 222, 128, 0.16));
-  --dt-danger-soft: light-dark(rgba(220, 38, 38, 0.12), rgba(248, 113, 113, 0.16));
-  --dt-warn: light-dark(#b45309, #fbbf24);
-  --dt-warn-soft: light-dark(rgba(180, 83, 9, 0.12), rgba(251, 191, 36, 0.16));
-  --dt-scroll-thumb: light-dark(#c5cad3, #3c4152);
-  --dt-scroll-track: transparent;
-  scrollbar-color: var(--dt-scroll-thumb) var(--dt-scroll-track);
-  scrollbar-width: thin;
+  --dt-surface-2: #eef0f5;
+  --dt-accent-soft: rgba(79, 70, 229, 0.1);
+  --dt-ok-soft: rgba(21, 128, 61, 0.12);
+  --dt-danger-soft: rgba(220, 38, 38, 0.12);
+  --dt-warn: #b45309;
+  --dt-warn-soft: rgba(180, 83, 9, 0.12);
 }
 
-@supports not (scrollbar-color: auto) {
-  * {
-    scrollbar-width: auto;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --dt-surface-2: #222532;
+    --dt-accent-soft: rgba(129, 140, 248, 0.16);
+    --dt-ok-soft: rgba(74, 222, 128, 0.16);
+    --dt-danger-soft: rgba(248, 113, 113, 0.16);
+    --dt-warn: #fbbf24;
+    --dt-warn-soft: rgba(251, 191, 36, 0.16);
   }
-  *::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  *::-webkit-scrollbar-thumb {
-    background: var(--dt-scroll-thumb);
-    border-radius: 4px;
-  }
-  *::-webkit-scrollbar-track {
-    background: var(--dt-scroll-track);
-  }
+}
+
+:root[data-theme='light'] {
+  --dt-surface-2: #eef0f5;
+  --dt-accent-soft: rgba(79, 70, 229, 0.1);
+  --dt-ok-soft: rgba(21, 128, 61, 0.12);
+  --dt-danger-soft: rgba(220, 38, 38, 0.12);
+  --dt-warn: #b45309;
+  --dt-warn-soft: rgba(180, 83, 9, 0.12);
+}
+
+:root[data-theme='dark'] {
+  --dt-surface-2: #222532;
+  --dt-accent-soft: rgba(129, 140, 248, 0.16);
+  --dt-ok-soft: rgba(74, 222, 128, 0.16);
+  --dt-danger-soft: rgba(248, 113, 113, 0.16);
+  --dt-warn: #fbbf24;
+  --dt-warn-soft: rgba(251, 191, 36, 0.16);
 }
 
 .dt-app {
@@ -256,14 +263,14 @@
   font-family: var(--xs-font-mono);
   font-size: 12.5px;
   line-height: 1.55;
-  outline: none;
 }
 
-.dt-textarea:focus,
-.xs-input:focus,
-.xs-select:focus {
+.dt-textarea:focus-visible,
+.dt-pill:focus-visible,
+.dt-chip-num:focus-visible {
+  outline: 2px solid var(--xs-accent);
+  outline-offset: 1px;
   border-color: var(--xs-accent);
-  outline: none;
 }
 
 .dt-textarea.compact {

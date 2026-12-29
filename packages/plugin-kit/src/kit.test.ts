@@ -4,6 +4,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bumpSemver, extractChangelogForVersion } from './changelog.js';
 import { buildDeterministicZip, packDirectoryToXplugin, sha256Hex } from './pack.js';
+import {
+  buildPlatformCapabilities,
+  computeDropdownPlacement,
+  formatShortcut,
+  isImeComposing,
+} from './runtime.js';
 import { validateManifestObject, validatePluginId } from './schema.js';
 
 describe('schema validation', () => {
@@ -102,5 +108,54 @@ describe('changelog and semver helpers', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('cross-platform runtime utilities', () => {
+  it('normalizes OS capabilities and primary modifier keys', () => {
+    const mac = buildPlatformCapabilities('darwin', 'arm64');
+    expect(mac.os).toBe('macos');
+    expect(mac.isMac).toBe(true);
+    expect(mac.modKeyLabel).toBe('⌘');
+    expect(mac.isPrimaryModKey({ metaKey: true, ctrlKey: false })).toBe(true);
+    expect(mac.isPrimaryModKey({ metaKey: false, ctrlKey: true })).toBe(false);
+    expect(formatShortcut(mac, 'Enter')).toBe('⌘↩');
+    expect(formatShortcut(mac, 'M', { shift: true })).toBe('⇧⌘M');
+
+    const linux = buildPlatformCapabilities('linux', 'x86_64');
+    expect(linux.os).toBe('linux');
+    expect(linux.isLinux).toBe(true);
+    expect(linux.modKeyLabel).toBe('Ctrl');
+    expect(linux.isPrimaryModKey({ metaKey: false, ctrlKey: true })).toBe(true);
+    expect(formatShortcut(linux, 'Enter')).toBe('Ctrl+Enter');
+    expect(formatShortcut(linux, 'M', { shift: true })).toBe('Ctrl+Shift+M');
+  });
+
+  it('detects IME composition across browsers/WebViews', () => {
+    expect(isImeComposing({ isComposing: true })).toBe(true);
+    expect(isImeComposing({ key: 'Process' })).toBe(true);
+    expect(isImeComposing({ keyCode: 229 })).toBe(true);
+    expect(isImeComposing({ isComposing: false, key: 'Enter', keyCode: 13 })).toBe(false);
+  });
+
+  it('positions pure-DOM dropdown below trigger and flips above near viewport bottom', () => {
+    const below = computeDropdownPlacement(
+      { top: 40, bottom: 72, left: 20, right: 160, width: 140, height: 32 },
+      { width: 800, height: 600 },
+    );
+    expect(below.placement).toBe('bottom');
+    expect(below.top).toBe(76);
+    expect(below.left).toBe(20);
+    expect(below.minWidth).toBe(140);
+
+    const flipped = computeDropdownPlacement(
+      { top: 520, bottom: 552, left: 680, right: 790, width: 110, height: 32 },
+      { width: 800, height: 600 },
+      { preferredWidth: 200 },
+    );
+    expect(flipped.placement).toBe('top');
+    expect(flipped.bottom).toBe(84);
+    expect(flipped.left).toBe(592);
+    expect(flipped.maxHeight).toBeLessThanOrEqual(260);
   });
 });

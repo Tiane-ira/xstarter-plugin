@@ -160,11 +160,14 @@ export default defineConfig(
         `import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@xstarter-plugin/kit/theme.css';
+import { PluginErrorBoundary } from '@xstarter-plugin/kit/react';
 import { App } from './App';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <PluginErrorBoundary pluginName="${name}">
+      <App />
+    </PluginErrorBoundary>
   </StrictMode>,
 );
 `,
@@ -172,36 +175,24 @@ createRoot(document.getElementById('root')!).render(
       );
       writeFileSync(
         join(pluginDir, 'src', 'App.tsx'),
-        `import { useEffect, useRef, useState } from 'react';
-import { createPluginClient, type XStarterSDK } from '@xstarter/plugin-sdk';
+        `import { useState } from 'react';
+import { usePluginHost } from '@xstarter-plugin/kit/react';
 
 export function App() {
-  const sdkRef = useRef<XStarterSDK | null>(null);
   const [input, setInput] = useState('');
   const [status, setStatus] = useState('就绪');
 
-  useEffect(() => {
-    const sdk = createPluginClient();
-    sdkRef.current = sdk;
-
-    const offTheme = sdk.onThemeChange((theme) => {
-      document.documentElement.style.colorScheme = theme;
-    });
-    const offTrigger = sdk.onTriggerInput(({ query }) => {
+  const { sdkRef, isZh } = usePluginHost({
+    titles: { zh: '${name} — xstarter Plugin', en: '${name} — xstarter Plugin' },
+    onTriggerInput: ({ query }) => {
       if (query.trim()) setInput(query);
-    });
-
-    return () => {
-      offTheme();
-      offTrigger();
-      sdk.destroy();
-    };
-  }, []);
+    },
+  });
 
   const handleCopy = async () => {
     try {
       await sdkRef.current?.clipboard.writeText(input);
-      setStatus('已复制到剪贴板');
+      setStatus(isZh ? '已复制到剪贴板' : 'Copied to clipboard');
     } catch (err) {
       setStatus(err instanceof Error ? err.message : String(err));
     }
@@ -215,7 +206,7 @@ export function App() {
         </div>
         <div className="xs-group">
           <button type="button" className="xs-btn primary" onClick={() => void handleCopy()}>
-            复制内容
+            {isZh ? '复制内容' : 'Copy'}
           </button>
         </div>
       </div>
@@ -223,11 +214,11 @@ export function App() {
         className="xs-textarea"
         value={input}
         onChange={(e) => setInput(e.target.value)}
-        placeholder="输入内容..."
+        placeholder={isZh ? '输入内容...' : 'Enter content...'}
       />
       <div className="xs-status">
-        <span>{status}</span>
-        <span>{input.length} 字符</span>
+        <span role="status" aria-live="polite">{status}</span>
+        <span>{isZh ? \`\${input.length} 字符\` : \`\${input.length} chars\`}</span>
       </div>
     </div>
   );
@@ -240,6 +231,12 @@ export function App() {
         join(pluginDir, 'src', 'main.ts'),
         `import '@xstarter-plugin/kit/theme.css';
 import { createPluginClient } from '@xstarter/plugin-sdk';
+import {
+  applyHostLanguage,
+  applyHostPlatform,
+  applyHostTheme,
+  resolvePlatformCapabilities,
+} from '@xstarter-plugin/kit/runtime';
 
 const sdk = createPluginClient();
 const root = document.getElementById('root')!;
@@ -250,7 +247,7 @@ root.innerHTML = \`
       <button id="copy-btn" class="xs-btn primary">复制</button>
     </div>
     <textarea id="input" class="xs-textarea" placeholder="输入内容..."></textarea>
-    <div class="xs-status"><span id="status">就绪</span></div>
+    <div class="xs-status"><span id="status" role="status" aria-live="polite">就绪</span></div>
   </div>
 \`;
 
@@ -258,7 +255,13 @@ const textarea = document.getElementById('input') as HTMLTextAreaElement;
 const status = document.getElementById('status')!;
 
 sdk.onThemeChange((theme) => {
-  document.documentElement.style.colorScheme = theme;
+  applyHostTheme(theme);
+});
+sdk.onLanguageChange((lang) => {
+  applyHostLanguage(lang);
+});
+void resolvePlatformCapabilities(sdk).then((caps) => {
+  applyHostPlatform(caps.os);
 });
 sdk.onTriggerInput(({ query }) => {
   if (query.trim()) textarea.value = query;

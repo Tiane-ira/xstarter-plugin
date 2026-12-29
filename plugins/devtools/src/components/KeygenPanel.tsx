@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { XsSelect } from '@xstarter-plugin/kit/react';
+import { downloadTextFile } from '@xstarter-plugin/kit/runtime';
 import {
   generateAsymmetricKeyPair,
   generateIdentifiers,
@@ -40,17 +42,12 @@ const SYMMETRIC_ALGS: readonly SymmetricAlgorithm[] = [
   'HMAC-512',
 ];
 
-function triggerFileDownload(filename: string, content: string) {
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
+const ASYMMETRIC_ALG_OPTIONS = ASYMMETRIC_ALGS.map((alg) => ({ value: alg, label: alg }));
+const SYMMETRIC_ALG_OPTIONS = SYMMETRIC_ALGS.map((alg) => ({ value: alg, label: alg }));
+const ID_KIND_OPTIONS = [
+  { value: 'uuid' as const, label: 'UUID v4' },
+  { value: 'ulid' as const, label: 'ULID (Crockford Base32)' },
+];
 
 export function KeygenPanel({
   lang,
@@ -173,6 +170,35 @@ export function KeygenPanel({
     );
   }, [idKind, idCount, idUpper, idHyphens]);
 
+  const handleDownload = useCallback(
+    (filename: string, content: string) => {
+      const ok = downloadTextFile(filename, content);
+      if (ok) {
+        onNotify(
+          isZh ? `已触发导出 ${filename}` : `Exported ${filename}`,
+          'ok',
+        );
+      } else {
+        onNotify(
+          isZh
+            ? '当前平台沙箱不支持直接下载文件，请使用「复制」按钮'
+            : 'Direct file download is unavailable in this sandbox; please use Copy',
+          'error',
+        );
+      }
+    },
+    [isZh, onNotify],
+  );
+
+  const idCountOptions = useMemo(
+    () =>
+      [1, 5, 10, 20, 50].map((n) => ({
+        value: n,
+        label: isZh ? `生成 ${n} 个` : `${n} items`,
+      })),
+    [isZh],
+  );
+
   const baseFilePrefix = asymResult ? asymResult.algorithm.toLowerCase() : 'key';
 
   return (
@@ -202,18 +228,12 @@ export function KeygenPanel({
         <>
           <div className="dt-row-between">
             <div className="dt-row">
-              <select
-                className="xs-select"
-                aria-label={isZh ? '非对称算法' : 'Asymmetric algorithm'}
+              <XsSelect
+                ariaLabel={isZh ? '非对称算法' : 'Asymmetric algorithm'}
                 value={asymAlg}
-                onChange={(e) => setAsymAlg(e.target.value as AsymmetricAlgorithm)}
-              >
-                {ASYMMETRIC_ALGS.map((alg) => (
-                  <option key={alg} value={alg}>
-                    {alg}
-                  </option>
-                ))}
-              </select>
+                options={ASYMMETRIC_ALG_OPTIONS}
+                onChange={setAsymAlg}
+              />
 
               <input
                 type="text"
@@ -305,7 +325,7 @@ export function KeygenPanel({
                         <button
                           type="button"
                           className="xs-btn dt-btn-sm"
-                          onClick={() => triggerFileDownload(`${baseFilePrefix}_private.pem`, asymResult.privatePem + '\n')}
+                          onClick={() => handleDownload(`${baseFilePrefix}_private.pem`, asymResult.privatePem + '\n')}
                         >
                           {isZh ? '下载' : 'Download'}
                         </button>
@@ -328,7 +348,7 @@ export function KeygenPanel({
                         <button
                           type="button"
                           className="xs-btn dt-btn-sm"
-                          onClick={() => triggerFileDownload(`${baseFilePrefix}_public.pem`, asymResult.publicPem + '\n')}
+                          onClick={() => handleDownload(`${baseFilePrefix}_public.pem`, asymResult.publicPem + '\n')}
                         >
                           {isZh ? '下载' : 'Download'}
                         </button>
@@ -355,7 +375,7 @@ export function KeygenPanel({
                         <button
                           type="button"
                           className="xs-btn dt-btn-sm"
-                          onClick={() => triggerFileDownload(`${baseFilePrefix}_private.jwk.json`, asymResult.privateJwk + '\n')}
+                          onClick={() => handleDownload(`${baseFilePrefix}_private.jwk.json`, asymResult.privateJwk + '\n')}
                         >
                           {isZh ? '下载' : 'Download'}
                         </button>
@@ -378,7 +398,7 @@ export function KeygenPanel({
                         <button
                           type="button"
                           className="xs-btn dt-btn-sm"
-                          onClick={() => triggerFileDownload(`${baseFilePrefix}_public.jwk.json`, asymResult.publicJwk + '\n')}
+                          onClick={() => handleDownload(`${baseFilePrefix}_public.jwk.json`, asymResult.publicJwk + '\n')}
                         >
                           {isZh ? '下载' : 'Download'}
                         </button>
@@ -404,7 +424,7 @@ export function KeygenPanel({
                       <button
                         type="button"
                         className="xs-btn dt-btn-sm"
-                        onClick={() => triggerFileDownload(`${baseFilePrefix}.pub`, asymResult.openSshPublic + '\n')}
+                        onClick={() => handleDownload(`${baseFilePrefix}.pub`, asymResult.openSshPublic + '\n')}
                       >
                         {isZh ? '下载 .pub' : 'Download .pub'}
                       </button>
@@ -433,22 +453,15 @@ export function KeygenPanel({
       {category === 'symmetric' && (
         <>
           <div className="dt-row">
-            <select
-              className="xs-select"
-              aria-label={isZh ? '对称密钥算法' : 'Symmetric algorithm'}
+            <XsSelect
+              ariaLabel={isZh ? '对称密钥算法' : 'Symmetric algorithm'}
               value={symAlg}
-              onChange={(e) => {
-                const next = e.target.value as SymmetricAlgorithm;
+              options={SYMMETRIC_ALG_OPTIONS}
+              onChange={(next) => {
                 setSymAlg(next);
                 handleGenerateSymmetric(next);
               }}
-            >
-              {SYMMETRIC_ALGS.map((alg) => (
-                <option key={alg} value={alg}>
-                  {alg}
-                </option>
-              ))}
-            </select>
+            />
             <button type="button" className="xs-btn primary" onClick={() => handleGenerateSymmetric()}>
               {isZh ? '重新生成' : 'Regenerate'}
             </button>
@@ -493,26 +506,19 @@ export function KeygenPanel({
         <>
           <div className="dt-row-between">
             <div className="dt-row">
-              <select
-                className="xs-select"
+              <XsSelect
+                ariaLabel={isZh ? '标识符类型' : 'Identifier type'}
                 value={idKind}
-                onChange={(e) => setIdKind(e.target.value === 'ulid' ? 'ulid' : 'uuid')}
-              >
-                <option value="uuid">UUID v4</option>
-                <option value="ulid">ULID (Crockford Base32)</option>
-              </select>
+                options={ID_KIND_OPTIONS}
+                onChange={setIdKind}
+              />
 
-              <select
-                className="xs-select"
+              <XsSelect
+                ariaLabel={isZh ? '生成数量' : 'Item count'}
                 value={idCount}
-                onChange={(e) => setIdCount(Number(e.target.value))}
-              >
-                {[1, 5, 10, 20, 50].map((n) => (
-                  <option key={n} value={n}>
-                    {isZh ? `生成 ${n} 个` : `${n} items`}
-                  </option>
-                ))}
-              </select>
+                options={idCountOptions}
+                onChange={setIdCount}
+              />
 
               <label className="dt-check-label">
                 <input

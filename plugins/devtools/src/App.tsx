@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { createPluginClient, type XStarterSDK } from '@xstarter/plugin-sdk';
+import { usePluginHost } from '@xstarter-plugin/kit/react';
+import { formatShortcut, isImeComposing } from '@xstarter-plugin/kit/runtime';
 import { CodecPanel } from './components/CodecPanel';
 import { CronPanel } from './components/CronPanel';
 import { KeygenPanel } from './components/KeygenPanel';
@@ -29,7 +30,6 @@ function isDevToolTab(val: unknown): val is DevToolTab {
 }
 
 export function App() {
-  const sdkRef = useRef<XStarterSDK | null>(null);
   const tabButtonRefs = useRef<Record<DevToolTab, HTMLButtonElement | null>>({
     codec: null,
     cron: null,
@@ -37,7 +37,6 @@ export function App() {
     keygen: null,
   });
 
-  const [lang, setLang] = useState<'zh-CN' | 'en-US'>('zh-CN');
   const [activeTab, setActiveTab] = useState<DevToolTab>('codec');
   const [status, setStatus] = useState<{ msg: string; kind: StatusKind }>({
     msg: '就绪',
@@ -53,43 +52,13 @@ export function App() {
   const [timeZone, setTimeZone] = useState<string>('local');
   const [keygenCategory, setKeygenCategory] = useState<KeygenCategory>('asymmetric');
 
-  const isZh = lang === 'zh-CN';
-
   const notify = useCallback((msg: string, kind: StatusKind = '') => {
     setStatus({ msg, kind });
   }, []);
 
-  const selectTab = useCallback((tab: DevToolTab, persist = true) => {
-    setActiveTab(tab);
-    const btn = tabButtonRefs.current[tab];
-    if (btn && typeof btn.scrollIntoView === 'function') {
-      btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
-    if (persist) {
-      void sdkRef.current?.storage.set('lastTab', tab).catch(() => {});
-    }
-  }, []);
-
-  const handleTimeZoneChange = useCallback((nextTz: string) => {
-    setTimeZone(nextTz);
-    void sdkRef.current?.storage.set('timeZone', nextTz).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    const sdk = createPluginClient();
-    sdkRef.current = sdk;
-
-    const offTheme = sdk.onThemeChange((theme) => {
-      const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
-      if (meta) meta.content = theme;
-      document.documentElement.style.colorScheme = theme;
-    });
-
-    const offLang = sdk.onLanguageChange((nextLang) => {
-      setLang(nextLang);
-    });
-
-    const offTrigger = sdk.onTriggerInput(({ query, triggerId }) => {
+  const { sdkRef, lang, isZh, platform } = usePluginHost({
+    titles: { zh: '开发工具箱 — xstarter Plugin', en: 'DevTools — xstarter Plugin' },
+    onTriggerInput: ({ query, triggerId }) => {
       const route = resolveTriggerRoute(query ?? '', triggerId);
       if (route.tab) {
         selectTab(route.tab, true);
@@ -105,36 +74,70 @@ export function App() {
         if (route.tab === 'cron') setCronExpr(route.prefill);
         if (route.tab === 'timestamp') setTimestampInput(route.prefill);
       }
-    });
+    },
+    onReady: (sdk) => {
+      void Promise.all([
+        sdk.storage.get<string>('lastTab').catch(() => null),
+        sdk.storage.get<string>('timeZone').catch(() => null),
+        sdk.plugin.getConfig<PluginConfig>().catch(() => ({}) as PluginConfig),
+      ]).then(([savedTab, savedTz, cfg]) => {
+        if (cfg?.defaultCronFields === 5 || cfg?.defaultCronFields === 6 || cfg?.defaultCronFields === 7) {
+          setDefaultCronFields(cfg.defaultCronFields);
+        }
+        if (typeof savedTz === 'string' && savedTz.trim()) {
+          setTimeZone(savedTz);
+        } else if (typeof cfg?.defaultTimezone === 'string' && cfg.defaultTimezone.trim()) {
+          setTimeZone(cfg.defaultTimezone);
+        }
 
-    void Promise.all([
-      sdk.storage.get<string>('lastTab').catch(() => null),
-      sdk.storage.get<string>('timeZone').catch(() => null),
-      sdk.plugin.getConfig<PluginConfig>().catch(() => ({}) as PluginConfig),
-    ]).then(([savedTab, savedTz, cfg]) => {
-      if (cfg?.defaultCronFields === 5 || cfg?.defaultCronFields === 6 || cfg?.defaultCronFields === 7) {
-        setDefaultCronFields(cfg.defaultCronFields);
-      }
-      if (typeof savedTz === 'string' && savedTz.trim()) {
-        setTimeZone(savedTz);
-      } else if (typeof cfg?.defaultTimezone === 'string' && cfg.defaultTimezone.trim()) {
-        setTimeZone(cfg.defaultTimezone);
-      }
+        if (cfg?.defaultTab && cfg.defaultTab !== 'last' && isDevToolTab(cfg.defaultTab)) {
+          setActiveTab(cfg.defaultTab);
+        } else if (isDevToolTab(savedTab)) {
+          setActiveTab(savedTab);
+        }
+      });
+    },
+  });
 
-      if (cfg?.defaultTab && cfg.defaultTab !== 'last' && isDevToolTab(cfg.defaultTab)) {
-        setActiveTab(cfg.defaultTab);
-      } else if (isDevToolTab(savedTab)) {
-        setActiveTab(savedTab);
+  const selectTab = useCallback(
+    (tab: DevToolTab, persist = true) => {
+      setActiveTab(tab);
+      const btn = tabButtonRefs.current[tab];
+      if (btn && typeof btn.scrollIntoView === 'function') {
+        btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
-    });
+      if (persist) {
+        void sdkRef.current?.storage.set('lastTab', tab).catch(() => {});
+      }
+    },
+    [sdkRef],
+  );
 
-    return () => {
-      offTheme();
-      offLang();
-      offTrigger();
-      sdk.destroy();
+  const handleTimeZoneChange = useCallback(
+    (nextTz: string) => {
+      setTimeZone(nextTz);
+      void sdkRef.current?.storage.set('timeZone', nextTz).catch(() => {});
+    },
+    [sdkRef],
+  );
+
+  // Platform-aware Cmd/Ctrl + 1..4 tab switching
+  useEffect(() => {
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (isImeComposing(e) || e.altKey || e.shiftKey) return;
+      if (!platform.isPrimaryModKey(e)) return;
+      const num = Number.parseInt(e.key, 10);
+      if (num >= 1 && num <= TABS.length) {
+        const target = TABS[num - 1];
+        if (target) {
+          e.preventDefault();
+          selectTab(target.id, true);
+        }
+      }
     };
-  }, [selectTab]);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [platform, selectTab]);
 
   const handleCopy = useCallback(
     async (text: string, label?: string) => {
@@ -154,7 +157,7 @@ export function App() {
         );
       }
     },
-    [isZh, notify],
+    [isZh, notify, sdkRef],
   );
 
   const handlePaste = useCallback(
@@ -170,7 +173,7 @@ export function App() {
         );
       }
     },
-    [isZh, notify],
+    [isZh, notify, sdkRef],
   );
 
   const handleTabKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -198,7 +201,7 @@ export function App() {
           className="dt-tablist"
           onKeyDown={handleTabKeyDown}
         >
-          {TABS.map((tab) => {
+          {TABS.map((tab, idx) => {
             const selected = activeTab === tab.id;
             return (
               <button
@@ -211,6 +214,7 @@ export function App() {
                 id={`dt-tab-${tab.id}`}
                 aria-selected={selected}
                 tabIndex={selected ? 0 : -1}
+                title={`${isZh ? tab.labelZh : tab.labelEn} (${formatShortcut(platform, String(idx + 1))})`}
                 className="dt-tab"
                 onClick={() => selectTab(tab.id, true)}
               >
@@ -264,6 +268,7 @@ export function App() {
         >
           <TimestampPanel
             lang={lang}
+            isActive={activeTab === 'timestamp'}
             input={timestampInput}
             onInputChange={setTimestampInput}
             timeZone={timeZone}
@@ -291,8 +296,11 @@ export function App() {
 
       <footer className="dt-footer">
         <div className={`xs-status ${status.kind}`}>
-          <span>{status.msg}</span>
-          <span>DevTools v0.1.0</span>
+          <span role="status" aria-live="polite">{status.msg}</span>
+          <span>
+            <kbd className="xs-kbd">{formatShortcut(platform, '1–4')}</kbd>{' '}
+            {isZh ? '切页' : 'Tabs'} · DevTools
+          </span>
         </div>
       </footer>
     </div>

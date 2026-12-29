@@ -57,6 +57,18 @@ importers:
       '@types/node':
         specifier: ^22.13.0
         version: 22.20.8
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.3.0(@types/react@19.3.4)
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
@@ -78,6 +90,37 @@ importers:
       cronstrue:
         specifier: ^2.59.0
         version: 2.59.0
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.3.0(@types/react@19.3.4)
+      '@xstarter-plugin/kit':
+        specifier: workspace:*
+        version: link:../../packages/plugin-kit
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vite:
+        specifier: ^6.2.0
+        version: 6.4.6(@types/node@22.20.8)
+      vitest:
+        specifier: ^3.1.0
+        version: 3.2.7(@types/node@22.20.8)
+
+  plugins/ip-viewer:
+    dependencies:
+      '@xstarter/plugin-sdk':
+        specifier: file:../../libs/xstarter-plugin-sdk.tgz
+        version: file:libs/xstarter-plugin-sdk.tgz
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -609,8 +652,8 @@ packages:
     resolution: {integrity: sha512-x6BDOd7dyo3PFLY3I9/HJ25X/6OurhGXk2/B9gOZNPF7XDVjeBK4k01lQE5uvDpbuheErh91qYuE1E2OEjK3Rw==}
 
   '@xstarter/plugin-sdk@file:libs/xstarter-plugin-sdk.tgz':
-    resolution: {integrity: sha512-8TNUS4O+mw9xIDG+n7oEZDX0saoPwe1PPDBIxKokDh2QAlqxCvJZl1XfqIlwaRtaOrMji908CqITYxDUje/gZw==, tarball: file:libs/xstarter-plugin-sdk.tgz}
-    version: 0.1.0
+    resolution: {integrity: sha512-Q2jBYwAd4MP5+rKN+9EODdKEmacFct+SkrQ9XxnEVChEfOg8DeVwayvGQ18G+zJ8yAbM2Z+nfvUVwgXFiarUDg==, tarball: file:libs/xstarter-plugin-sdk.tgz}
+    version: 0.2.0
 
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
