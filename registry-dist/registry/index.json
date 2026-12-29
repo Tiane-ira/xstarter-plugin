@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-29T12:09:11.813Z",
+  "repository": "https://github.com/Tiane-ira/xstarter-plugin",
+  "plugins": [
+    {
+      "id": "com.xstarter.devtools",
+      "slug": "devtools",
+      "name": "开发工具箱",
+      "description": "官方外置插件：集成编解码与哈希、Cron 表达式解析生成、时间戳与多时区转换、RSA/ECDSA/Ed25519/对称密钥与凭证生成",
+      "author": "Tiane-ira",
+      "version": "0.1.1",
+      "apiVersion": "1",
+      "minHostVersion": "0.0.1",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "modes": [
+        "view"
+      ],
+      "permissions": [
+        "clipboard.read",
+        "clipboard.write",
+        "storage"
+      ],
+      "categories": [
+        "developer"
+      ],
+      "tags": [
+        "devtools",
+        "base64",
+        "url",
+        "unicode",
+        "html",
+        "hex",
+        "jwt",
+        "hash",
+        "md5",
+        "sha256",
+        "cron",
+        "timestamp",
+        "rsa",
+        "ecdsa",
+        "ed25519",
+        "uuid",
+        "keygen"
+      ],
+      "homepage": "https://github.com/Tiane-ira/xstarter-plugin/tree/main/plugins/devtools",
+      "iconUrl": "https://tiane-ira.github.io/xstarter-plugin/icons/com.xstarter.devtools.svg",
+      "downloadUrl": "https://github.com/Tiane-ira/xstarter-plugin/releases/download/devtools@0.1.1/devtools-0.1.1.xplugin",
+      "sha256": "f15e28bab4be80497da19ec3120683f60d035be5afaa969443f6c904443ba708",
+      "size": 147677,
+      "publishedAt": "2026-12-29T12:09:05.058Z",
+      "changelog": "- Adopted `@xstarter-plugin/kit` shared `usePluginHost`, `PluginErrorBoundary`, and pure-DOM `XsSelect` dropdowns for better cross-platform WebView stability (Windows/macOS/Linux)\n- Improved cross-platform keyboard shortcuts, IME composition handling, and WebKit-safe key file downloads\n- Hardened timestamp timezone, relative time, and duration formatting with graceful fallbacks on minimal ICU runtimes"
+    },
+    {
+      "id": "com.xstarter.ip-viewer",
+      "slug": "ip-viewer",
+      "name": "本机 IP",
+      "description": "官方外置插件：快速查看本机活跃局域网 IP、全量网卡地址（IPv4/IPv6/子网掩码/MAC）与公网出口 IP 归属信息，支持筛选与一键复制",
+      "author": "Tiane-ira",
+      "version": "0.1.0",
+      "apiVersion": "1",
+      "minHostVersion": "0.0.3",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "modes": [
+        "view"
+      ],
+      "permissions": [
+        "network.read",
+        "network.fetch",
+        "clipboard.write",
+        "storage"
+      ],
+      "categories": [
+        "developer",
+        "utilities"
+      ],
+      "tags": [
+        "ip",
+        "local-ip",
+        "public-ip",
+        "network",
+        "lan",
+        "ipv4",
+        "ipv6",
+        "mac"
+      ],
+      "homepage": "https://github.com/Tiane-ira/xstarter-plugin/tree/main/plugins/ip-viewer",
+      "iconUrl": "https://tiane-ira.github.io/xstarter-plugin/icons/com.xstarter.ip-viewer.svg",
+      "downloadUrl": "https://github.com/Tiane-ira/xstarter-plugin/releases/download/ip-viewer@0.1.0/ip-viewer-0.1.0.xplugin",
+      "sha256": "3b5f96ce19ea5ec3fb432eb1b89aec9c0028c877c4393259297e925532a82574",
+      "size": 82345,
+      "publishedAt": "2026-12-29T12:09:08.392Z",
+      "changelog": "- 初始版本：基于 `@xstarter/plugin-sdk` v0.2.0 `network.read` 与 `network.fetch` 实现跨平台本机 IP 查看器\n- 支持高亮展示当前默认活跃局域网 IP（IPv4/IPv6）与主机名\n- 支持查看完整网卡列表（IPv4/IPv6、子网掩码/CIDR、MAC 地址、虚拟/回环标签）\n- 支持公网出口 IP 与归属地/运营商查询（多源自动回退，默认打开自动查询且可在设置中关闭）\n- 支持回环/虚拟网卡/IPv6/链路本地地址筛选、关键词搜索、一键复制、快捷键（Enter 复制主 IP、R 刷新）与中英双语/深浅色主题"
+    },
+    {
+      "id": "com.xstarter.json-formatter",
+      "slug": "json-formatter",
+      "name": "JSON 格式化",
+      "description": "官方外置插件：支持正则自动识别 JSON、美化、压缩、键排序与格式校验",
+      "author": "Tiane-ira",
+      "version": "1.1.1",
+      "apiVersion": "1",
+      "minHostVersion": "0.0.1",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "modes": [
+        "view"
+      ],
+      "permissions": [
+        "clipboard.read",
+        "clipboard.write",
+        "storage"
+      ],
+      "categories": [
+        "developer"
+      ],
+      "tags": [
+        "json",
+        "format",
+        "pretty",
+        "minify"
+      ],
+      "homepage": "https://github.com/Tiane-ira/xstarter-plugin/tree/main/plugins/json-formatter",
+      "iconUrl": "https://tiane-ira.github.io/xstarter-plugin/icons/com.xstarter.json-formatter.svg",
+      "downloadUrl": "https://github.com/Tiane-ira/xstarter-plugin/releases/download/json-formatter@1.1.1/json-formatter-1.1.1.xplugin",
+      "sha256": "53368e4d078282b01abcec27e407c08edf7be3d25a963eb24438d2f3513dbd74",
+      "size": 78779,
+      "publishedAt": "2026-12-29T12:09:11.811Z",
+      "changelog": "- 接入 `@xstarter-plugin/kit` 统一的 `usePluginHost`、`PluginErrorBoundary` 与纯 DOM `XsSelect` 下拉组件，提升跨平台 WebView 稳定性\n- 新增跨平台快捷键支持（`Ctrl/⌘+Enter` 格式化、`Ctrl/⌘+Shift+M` 压缩）并优化输入法组合键与无障碍状态提示"
+    }
+  ]
+}
